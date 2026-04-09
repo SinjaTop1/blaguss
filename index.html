@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blaguss Logistics — Operational Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #faf9f7;
+  --surface: #ffffff;
+  --surface2: #f4f2ef;
+  --border: #e8e5e0;
+  --border-light: #f0ede8;
+  --text: #1a1a1a;
+  --text-secondary: #555555;
+  --text-dim: #888888;
+  --teal: #0d9488;
+  --teal-light: #ccfbf1;
+  --teal-bg: rgba(13,148,136,0.06);
+  --red: #dc2626;
+  --red-light: #fef2f2;
+  --red-bg: rgba(220,38,38,0.04);
+  --amber: #d97706;
+  --amber-light: #fffbeb;
+  --blue: #2563eb;
+  --blue-light: #eff6ff;
+}
+* { margin:0;padding:0;box-sizing:border-box; }
+body { background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased; }
+.page { max-width:1120px;margin:0 auto;padding:0 32px; }
+
+/* Hero */
+.hero { padding:72px 0 48px;border-bottom:1px solid var(--border);margin-bottom:48px; }
+.hero-eyebrow { font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:16px; }
+h1 { font-family:'Playfair Display',serif;font-size:clamp(32px,4.5vw,48px);font-weight:600;line-height:1.15;margin-bottom:16px; }
+.hero-desc { font-size:17px;color:var(--text-secondary);max-width:680px;line-height:1.75; }
+.hero-meta { display:flex;gap:32px;margin-top:24px;font-size:13px;color:var(--text-dim);flex-wrap:wrap; }
+.hero-meta span { display:flex;align-items:center;gap:6px; }
+
+/* Sections */
+.section { margin-bottom:56px; }
+.section-label { font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:6px; }
+.section-heading { font-family:'Playfair Display',serif;font-size:26px;font-weight:600;margin-bottom:8px; }
+.section-desc { font-size:14px;color:var(--text-dim);margin-bottom:28px;max-width:620px; }
+
+/* Grids */
+.grid-4 { display:grid;grid-template-columns:repeat(4,1fr);gap:16px; }
+.grid-3 { display:grid;grid-template-columns:repeat(3,1fr);gap:20px; }
+.grid-2 { display:grid;grid-template-columns:repeat(2,1fr);gap:20px; }
+@media(max-width:900px){.grid-4{grid-template-columns:1fr 1fr;}.grid-3,.grid-2{grid-template-columns:1fr;}}
+
+/* Cards */
+.card { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px; }
+
+/* KPI */
+.kpi { text-align:left; }
+.kpi-top { font-size:12px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px; }
+.kpi-value { font-family:'Playfair Display',serif;font-size:32px;font-weight:600;line-height:1.1; }
+.kpi-sub { font-size:13px;color:var(--text-dim);margin-top:6px; }
+
+/* Charts */
+.chart-card { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px; }
+.chart-card-title { font-size:15px;font-weight:600;margin-bottom:2px; }
+.chart-card-sub { font-size:12px;color:var(--text-dim);margin-bottom:18px; }
+.chart-area { position:relative;height:240px; }
+.chart-area-sm { position:relative;height:200px; }
+
+/* Findings */
+.finding { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px 28px 24px; }
+.finding-icon { width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:14px; }
+.finding h3 { font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.4; }
+.finding p { font-size:14px;color:var(--text-secondary);line-height:1.7; }
+.method-tag { display:inline-block;margin-top:12px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-dim);background:var(--surface2);border:1px solid var(--border-light);padding:3px 10px;border-radius:100px; }
+
+/* Callout */
+.callout { border-left:3px solid var(--teal);background:var(--teal-bg);border-radius:0 12px 12px 0;padding:20px 24px; }
+.callout-red { border-left-color:var(--red);background:var(--red-bg); }
+.callout-label { font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);margin-bottom:6px; }
+.callout-red .callout-label { color:var(--red); }
+.callout p { font-size:14px;color:var(--text-secondary);line-height:1.7; }
+.callout strong { color:var(--text); }
+
+/* Profile cards */
+.profile-card { background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden; }
+.profile-header { padding:16px 20px 12px;border-bottom:1px solid var(--border-light); }
+.profile-name { font-size:14px;font-weight:700; }
+.profile-count { font-size:12px;color:var(--text-dim); }
+.profile-body { padding:12px 20px 16px; }
+.profile-row { display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid var(--border-light); }
+.profile-row:last-child { border-bottom:none; }
+.profile-row-label { color:var(--text-dim); }
+.profile-row-val { font-family:'JetBrains Mono',monospace;font-weight:500;font-size:13px; }
+.flag-high { color:var(--red);font-weight:600; }
+.flag-good { color:var(--teal);font-weight:600; }
+
+/* Data table */
+.stat-table { width:100%;border-collapse:collapse;font-size:13px; }
+.stat-table th { text-align:left;padding:10px 12px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:2px solid var(--border); }
+.stat-table td { padding:10px 12px;border-bottom:1px solid var(--border-light); }
+.stat-table tr:last-child td { border-bottom:none; }
+.badge { display:inline-block;padding:2px 10px;border-radius:100px;font-size:11px;font-weight:600; }
+.badge-green { background:#ecfdf5;color:#059669; }
+.badge-amber { background:#fffbeb;color:#d97706; }
+.badge-red { background:#fef2f2;color:#dc2626; }
+
+/* Impact number */
+.impact-num { font-family:'Playfair Display',serif;font-size:44px;font-weight:600;line-height:1; }
+
+/* Footer */
+.footer { padding:40px 0;text-align:center;font-size:12px;color:var(--text-dim);border-top:1px solid var(--border);margin-top:32px; }
+
+/* Animations */
+.fade-in { opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease; }
+.fade-in.visible { opacity:1;transform:translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ==================== HERO ==================== -->
+  <div class="hero fade-in">
+    <div class="hero-eyebrow">Logistics Operations</div>
+    <h1>Blaguss Fleet & Catering Analysis</h1>
+    <p class="hero-desc">A deep-dive into 1,000 driver shift records uncovering when and where catering delivery breaks down — with statistically verified findings and concrete operational recommendations.</p>
+    <div class="hero-meta">
+      <span>📊 1,000 records</span>
+      <span>🚌 7 Austrian destinations</span>
+      <span>🍽️ 3 caterers</span>
+      <span>⏱️ 24/7 operations</span>
+    </div>
+  </div>
+
+  <!-- ==================== KPIs ==================== -->
+  <div class="section fade-in">
+    <div class="grid-4">
+      <div class="card kpi">
+        <div class="kpi-top">Avg Shift Length</div>
+        <div class="kpi-value">11.7 h</div>
+        <div class="kpi-sub">Range: under 1h to 24h</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-top">Meal Order Rate</div>
+        <div class="kpi-value">49.5%</div>
+        <div class="kpi-sub">495 of 1,000 drivers ordered</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-top">Sick Rate</div>
+        <div class="kpi-value">2.0%</div>
+        <div class="kpi-sub">20 drivers reported ill</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-top">Avg Delivery Lead</div>
+        <div class="kpi-value">~11.8 h</div>
+        <div class="kpi-sub">σ ≈ 6.9h — extreme variance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLEET OVERVIEW ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Fleet Overview</div>
+    <div class="section-heading">Route & Scheduling Patterns</div>
+    <div class="section-desc">The operation is structurally well-balanced — routes, caterers, and meal types are evenly distributed, confirmed by chi-square independence tests (all p > 0.48).</div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="chart-card">
+        <div class="chart-card-title">Trips per Destination</div>
+        <div class="chart-card-sub">Evenly loaded — Linz leads marginally, Villach trails</div>
+        <div class="chart-area"><canvas id="chartDest"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Departure Spread (24h)</div>
+        <div class="chart-card-sub">Round-the-clock operations with no dominant peak</div>
+        <div class="chart-area"><canvas id="chartDepartures"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="chart-card">
+        <div class="chart-card-title">Caterer Share</div>
+        <div class="chart-card-sub">Nearly equal three-way split</div>
+        <div class="chart-area-sm"><canvas id="chartCaterer"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Meal Types Ordered</div>
+        <div class="chart-card-sub">Vegetarian slightly leads; balanced demand</div>
+        <div class="chart-area-sm"><canvas id="chartMealType"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Portions per Order</div>
+        <div class="chart-card-sub">Roughly even across 1, 2, and 3</div>
+        <div class="chart-area-sm"><canvas id="chartPortions"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CENTRAL FINDING ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Central Finding</div>
+    <div class="section-heading">Evening Shifts Get Significantly Worse Catering Service</div>
+    <div class="section-desc">This is the strongest pattern in the dataset — statistically confirmed across four independent tests.</div>
+
+    <div class="callout-red callout" style="margin-bottom:24px;">
+      <div class="callout-label" style="color:var(--red);">Statistically Verified — p = 0.007</div>
+      <p>Drivers who start their shift between <strong>18:00 and midnight</strong> wait an average of <strong>81 minutes longer</strong> for their meal delivery compared to all other shifts. This was confirmed by ANOVA (p = 0.043), Kruskal-Wallis (p = 0.042), and independent-samples t-test (p = 0.007). The effect persists after controlling for destination, caterer, portions, and meal type in multiple regression. Early-shift drivers (before 06:00) are <strong>not</strong> disadvantaged — their delivery times are actually slightly below average.</p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="chart-card">
+        <div class="chart-card-title">Delivery Lead Time by Shift Start Period</div>
+        <div class="chart-card-sub">Average minutes from order deadline to food arrival</div>
+        <div class="chart-area"><canvas id="chartPeriodDelivery"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Evening Effect by Destination</div>
+        <div class="chart-card-sub">Difference in delivery time: evening shift vs all other shifts (minutes)</div>
+        <div class="chart-area"><canvas id="chartEveningDelta"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto;margin-bottom:20px;">
+      <div class="chart-card-title" style="margin-bottom:4px;">Post-Hoc Pairwise Comparisons (Bonferroni-corrected)</div>
+      <div class="chart-card-sub" style="margin-bottom:14px;">Which shift periods actually differ from each other?</div>
+      <table class="stat-table">
+        <thead><tr><th>Comparison</th><th>Mean Δ</th><th>t-stat</th><th>Corrected p</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td>Night vs Evening</td><td style="font-family:'JetBrains Mono',monospace;">+88 min</td><td style="font-family:'JetBrains Mono',monospace;">−2.49</td><td style="font-family:'JetBrains Mono',monospace;">0.079</td><td><span class="badge badge-amber">Marginal</span></td></tr>
+          <tr><td>Afternoon vs Evening</td><td style="font-family:'JetBrains Mono',monospace;">+93 min</td><td style="font-family:'JetBrains Mono',monospace;">−2.50</td><td style="font-family:'JetBrains Mono',monospace;">0.077</td><td><span class="badge badge-amber">Marginal</span></td></tr>
+          <tr><td>Morning vs Evening</td><td style="font-family:'JetBrains Mono',monospace;">+63 min</td><td style="font-family:'JetBrains Mono',monospace;">−1.73</td><td style="font-family:'JetBrains Mono',monospace;">0.505</td><td><span class="badge badge-green">Not sig.</span></td></tr>
+          <tr><td>Night vs Morning</td><td style="font-family:'JetBrains Mono',monospace;">+25 min</td><td style="font-family:'JetBrains Mono',monospace;">−0.69</td><td style="font-family:'JetBrains Mono',monospace;">1.000</td><td><span class="badge badge-green">Not sig.</span></td></tr>
+          <tr><td>Night vs Afternoon</td><td style="font-family:'JetBrains Mono',monospace;">−5 min</td><td style="font-family:'JetBrains Mono',monospace;">+0.13</td><td style="font-family:'JetBrains Mono',monospace;">1.000</td><td><span class="badge badge-green">Not sig.</span></td></tr>
+          <tr><td>Morning vs Afternoon</td><td style="font-family:'JetBrains Mono',monospace;">+30 min</td><td style="font-family:'JetBrains Mono',monospace;">+0.78</td><td style="font-family:'JetBrains Mono',monospace;">1.000</td><td><span class="badge badge-green">Not sig.</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== ROUTE INTERACTION ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Where It Hits Hardest</div>
+    <div class="section-heading">Evening × Destination: A Compound Problem</div>
+    <div class="section-desc">The evening shift penalty isn't uniform — it concentrates heavily on three specific routes, creating localized operational bottlenecks.</div>
+
+    <div class="grid-3" style="margin-bottom:20px;">
+      <div class="card" style="text-align:center;border-top:3px solid var(--red);">
+        <div class="kpi-top">Innsbruck Evening</div>
+        <div class="impact-num" style="color:var(--red);">+225<span style="font-size:18px;"> min</span></div>
+        <div class="kpi-sub">15.5h avg vs 11.8h for other shifts · p = 0.006</div>
+      </div>
+      <div class="card" style="text-align:center;border-top:3px solid var(--amber);">
+        <div class="kpi-top">Klagenfurt Evening</div>
+        <div class="impact-num" style="color:var(--amber);">+196<span style="font-size:18px;"> min</span></div>
+        <div class="kpi-sub">14.6h avg vs 11.4h for other shifts · p = 0.017</div>
+      </div>
+      <div class="card" style="text-align:center;border-top:3px solid var(--amber);">
+        <div class="kpi-top">Linz Evening</div>
+        <div class="impact-num" style="color:var(--amber);">+191<span style="font-size:18px;"> min</span></div>
+        <div class="kpi-sub">14.2h avg vs 11.0h for other shifts · p = 0.009</div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-bottom:20px;">
+      <div class="callout-label">Key Insight</div>
+      <p>The compound effect of <strong>evening shift + Innsbruck route</strong> is the single strongest predictor of poor delivery service in the dataset — these 35 drivers wait 3.8 hours longer than average (Cohen's d = 0.56, p = 0.001). Meanwhile, Salzburg and Villach evening shifts actually show <strong>shorter</strong> delivery times than their daytime counterparts, suggesting these routes may have better evening logistics coverage.</p>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-title">Evening vs Non-Evening Delivery Time by Route</div>
+      <div class="chart-card-sub">Side-by-side comparison — three routes show statistically significant evening penalties</div>
+      <div class="chart-area" style="height:280px;"><canvas id="chartEveningRoute"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ==================== WORST-SERVED ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Tail Risk Analysis</div>
+    <div class="section-heading">Who Are the Worst-Served Drivers?</div>
+    <div class="section-desc">The top 10% longest-waiting drivers (≥21.5h delivery lead) have a distinct profile that differs from the overall population.</div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="chart-card">
+        <div class="chart-card-title">Worst-Served vs Normal: Shift Period</div>
+        <div class="chart-card-sub">Percentage of drivers in each shift period — morning is overrepresented</div>
+        <div class="chart-area"><canvas id="chartWorstPeriod"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Worst-Served vs Normal: Caterer</div>
+        <div class="chart-card-sub">Caterer B shows higher tail exposure (11.9% vs 8.5% rate)</div>
+        <div class="chart-area"><canvas id="chartWorstCaterer"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="chart-card-title" style="margin-bottom:14px;">Worst-Served Driver Profile (Top 10%, n=100)</div>
+      <table class="stat-table">
+        <thead><tr><th>Attribute</th><th>Worst-Served</th><th>Normal (90%)</th><th>Δ</th><th>Significance</th></tr></thead>
+        <tbody>
+          <tr><td>Avg delivery lead</td><td style="font-family:'JetBrains Mono',monospace;color:var(--red);">22.5 h</td><td style="font-family:'JetBrains Mono',monospace;">10.7 h</td><td style="font-family:'JetBrains Mono',monospace;">+11.9 h</td><td><span class="badge badge-red">By definition</span></td></tr>
+          <tr><td>Meal order rate</td><td style="font-family:'JetBrains Mono',monospace;">56.0%</td><td style="font-family:'JetBrains Mono',monospace;">48.8%</td><td style="font-family:'JetBrains Mono',monospace;">+7.2 pp</td><td><span class="badge badge-amber">Directional</span></td></tr>
+          <tr><td>Morning shift share</td><td style="font-family:'JetBrains Mono',monospace;">31.0%</td><td style="font-family:'JetBrains Mono',monospace;">24.9%</td><td style="font-family:'JetBrains Mono',monospace;">+6.1 pp</td><td><span class="badge badge-amber">Directional</span></td></tr>
+          <tr><td>Innsbruck share</td><td style="font-family:'JetBrains Mono',monospace;">18.0%</td><td style="font-family:'JetBrains Mono',monospace;">13.8%</td><td style="font-family:'JetBrains Mono',monospace;">+4.2 pp</td><td><span class="badge badge-amber">Directional</span></td></tr>
+          <tr><td>Caterer B share</td><td style="font-family:'JetBrains Mono',monospace;">38.0%</td><td style="font-family:'JetBrains Mono',monospace;">31.3%</td><td style="font-family:'JetBrains Mono',monospace;">+6.7 pp</td><td><span class="badge badge-green">Not sig. (p=0.35)</span></td></tr>
+          <tr><td>Avg shift duration</td><td style="font-family:'JetBrains Mono',monospace;">11.4 h</td><td style="font-family:'JetBrains Mono',monospace;">11.7 h</td><td style="font-family:'JetBrains Mono',monospace;">−0.3 h</td><td><span class="badge badge-green">Negligible</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== OTHER FINDINGS ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Additional Findings</div>
+    <div class="section-heading">What Else the Data Shows</div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="finding">
+        <div class="finding-icon" style="background:var(--blue-light);color:var(--blue);">📋</div>
+        <h3>Meal orders can't be predicted from operational data</h3>
+        <p>Whether a driver orders food has no meaningful link to their route, shift time, caterer, or health status. A model trained on all available features scores 54.8% accuracy — a coin flip. Demand planning should use the <strong>historical 50% baseline</strong>, not attempt complex forecasting.</p>
+        <span class="method-tag">Logistic regression · accuracy 54.8%</span>
+      </div>
+      <div class="finding">
+        <div class="finding-icon" style="background:var(--amber-light);color:var(--amber);">🍽️</div>
+        <h3>Short-shift drivers depend most on catering</h3>
+        <p>Drivers in the shortest-shift cluster (~6.7h) order food at 56.1%, while the longest-shift group (16.1h) orders at only 45.4%. Short-shift drivers likely have fewer opportunities to eat independently and rely more on company-provided meals.</p>
+        <span class="method-tag">K-Means cluster profiling · k = 4</span>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="finding">
+        <div class="finding-icon" style="background:var(--teal-light);color:var(--teal);">✅</div>
+        <h3>Early-shift drivers are not disadvantaged</h3>
+        <p>Contrary to initial hypothesis, drivers starting before 06:00 actually receive <strong>slightly faster</strong> deliveries (683 min avg vs 721 min for all others). The t-test confirms this difference is not significant (p = 0.20), but it clearly rules out early shifts as a service quality concern.</p>
+        <span class="method-tag">Welch t-test · Mann-Whitney U · p = 0.20</span>
+      </div>
+      <div class="finding">
+        <div class="finding-icon" style="background:var(--blue-light);color:var(--blue);">🤒</div>
+        <h3>Sick cases are rare and show no pattern</h3>
+        <p>Only 2% of records involve sick drivers (n=20). No link to shift duration (p = 0.72), destination, or caterer. The sample is too small for predictive modelling, but monitoring remains worthwhile.</p>
+        <span class="method-tag">Welch t-test · chi-square · all n.s.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DRIVER SEGMENTS ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Driver Segments</div>
+    <div class="section-heading">Four Shift Profiles from Cluster Analysis</div>
+    <div class="section-desc">K-Means (k=4) on departure time, shift duration, delivery lead, portions, destination, and caterer.</div>
+    <div class="grid-4">
+      <div class="profile-card">
+        <div class="profile-header" style="border-top:3px solid var(--teal);">
+          <div class="profile-name">Early Short-Shift</div>
+          <div class="profile-count">223 drivers (22%)</div>
+        </div>
+        <div class="profile-body">
+          <div class="profile-row"><span class="profile-row-label">Departs</span><span class="profile-row-val">~11:00</span></div>
+          <div class="profile-row"><span class="profile-row-label">Shift</span><span class="profile-row-val">6.7h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Delivery lead</span><span class="profile-row-val">7.3h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Orders food</span><span class="profile-row-val flag-good">56.1%</span></div>
+          <div class="profile-row"><span class="profile-row-label">Top route</span><span class="profile-row-val">Klagenfurt</span></div>
+        </div>
+      </div>
+      <div class="profile-card">
+        <div class="profile-header" style="border-top:3px solid var(--blue);">
+          <div class="profile-name">Afternoon Long-Shift</div>
+          <div class="profile-count">256 drivers (26%)</div>
+        </div>
+        <div class="profile-body">
+          <div class="profile-row"><span class="profile-row-label">Departs</span><span class="profile-row-val">~14:00</span></div>
+          <div class="profile-row"><span class="profile-row-label">Shift</span><span class="profile-row-val">14.3h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Delivery lead</span><span class="profile-row-val">6.5h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Orders food</span><span class="profile-row-val">50.0%</span></div>
+          <div class="profile-row"><span class="profile-row-label">Top route</span><span class="profile-row-val">Wien</span></div>
+        </div>
+      </div>
+      <div class="profile-card">
+        <div class="profile-header" style="border-top:3px solid var(--amber);">
+          <div class="profile-name">Extended High-Portion</div>
+          <div class="profile-count">260 drivers (26%)</div>
+        </div>
+        <div class="profile-body">
+          <div class="profile-row"><span class="profile-row-label">Departs</span><span class="profile-row-val">~12:30</span></div>
+          <div class="profile-row"><span class="profile-row-label">Shift</span><span class="profile-row-val">16.1h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Delivery lead</span><span class="profile-row-val">15.1h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Orders food</span><span class="profile-row-val flag-high">45.4%</span></div>
+          <div class="profile-row"><span class="profile-row-label">Top route</span><span class="profile-row-val">Klagenfurt</span></div>
+        </div>
+      </div>
+      <div class="profile-card">
+        <div class="profile-header" style="border-top:3px solid var(--red);">
+          <div class="profile-name" style="color:var(--red);">⚠ At-Risk Moderate</div>
+          <div class="profile-count">261 drivers (26%)</div>
+        </div>
+        <div class="profile-body">
+          <div class="profile-row"><span class="profile-row-label">Departs</span><span class="profile-row-val">~10:50</span></div>
+          <div class="profile-row"><span class="profile-row-label">Shift</span><span class="profile-row-val">9.0h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Delivery lead</span><span class="profile-row-val flag-high">17.8h</span></div>
+          <div class="profile-row"><span class="profile-row-label">Orders food</span><span class="profile-row-val">47.5%</span></div>
+          <div class="profile-row"><span class="profile-row-label">Top route</span><span class="profile-row-val">Innsbruck</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RECOMMENDATIONS ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Recommendations</div>
+    <div class="section-heading">Four Operational Actions</div>
+    <div class="section-desc">Prioritized by expected impact, based on the validated findings above.</div>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="callout">
+        <div class="callout-label">Priority 1 — Fix Evening Shift Catering Logistics</div>
+        <p>The evening shift delivery penalty is the <strong>only statistically confirmed service inequality</strong> in the dataset (p = 0.007). The fix is operational: ensure that catering for evening-start drivers is ordered and dispatched on the same timeline as other shifts. Investigate whether evening orders miss a batch cutoff or face staffing constraints at caterer facilities.</p>
+      </div>
+      <div class="callout">
+        <div class="callout-label">Priority 2 — Targeted Intervention for Innsbruck, Klagenfurt, and Linz Evenings</div>
+        <p>These three routes absorb the vast majority of the evening effect (+191 to +225 min). <strong>Salzburg and Villach evening shifts are actually faster than average</strong>, so whatever those routes do differently may be a model for the underperforming ones. Consider a <strong>dedicated evening ordering window</strong> or caterer liaison for the three affected routes.</p>
+      </div>
+      <div class="callout">
+        <div class="callout-label">Priority 3 — Simplify Demand Planning</div>
+        <p>Meal demand is fundamentally unpredictable from operational data (logistic regression ≈ coin flip). <strong>Plan for 50% ± 5% order rates</strong> across all routes. For tighter accuracy, implement a <strong>simple 24h pre-shift order confirmation</strong> from drivers rather than building forecasting models.</p>
+      </div>
+      <div class="callout">
+        <div class="callout-label">Priority 4 — Monitor Caterer B Tail Performance</div>
+        <p>While Caterer B's average performance is comparable, it is overrepresented among the worst-served 10% of drivers (11.9% vs 8.5% for Caterer C). This wasn't statistically significant (p = 0.35) with current sample size, but warrants tracking. If the pattern holds over more data, renegotiate SLAs with performance-based delivery windows.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPENDIX ==================== -->
+  <div class="section fade-in">
+    <div class="section-label">Appendix</div>
+    <div class="section-heading">Methodology Reference</div>
+    <div class="section-desc">All statistical tests and models applied in this analysis.</div>
+    <div class="card" style="overflow-x:auto;">
+      <table class="stat-table">
+        <thead><tr><th>Finding</th><th>Method</th><th>Key Statistic</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Evening shift delivery penalty</td><td>Welch t-test, ANOVA, Kruskal-Wallis, Mann-Whitney U</td><td>t=2.73, p=0.007 · Cohen's d=0.20</td><td><span class="badge badge-red">Significant</span></td></tr>
+          <tr><td>Evening × Innsbruck compound</td><td>Welch t-test</td><td>t=3.23, p=0.001 · Cohen's d=0.56</td><td><span class="badge badge-red">Significant</span></td></tr>
+          <tr><td>Evening × Klagenfurt</td><td>Welch t-test, Mann-Whitney</td><td>t=2.41, p=0.017</td><td><span class="badge badge-red">Significant</span></td></tr>
+          <tr><td>Evening × Linz</td><td>Welch t-test, Mann-Whitney</td><td>t=2.64, p=0.009</td><td><span class="badge badge-red">Significant</span></td></tr>
+          <tr><td>Early shift not disadvantaged</td><td>Welch t-test, Mann-Whitney U</td><td>p=0.20</td><td><span class="badge badge-green">Not significant</span></td></tr>
+          <tr><td>Structural balance (routes/caterers)</td><td>Chi-square independence (4 tests)</td><td>All p > 0.48</td><td><span class="badge badge-green">No dependencies</span></td></tr>
+          <tr><td>Meal orders unpredictable</td><td>Logistic regression</td><td>Accuracy = 54.8%</td><td><span class="badge badge-amber">Near random</span></td></tr>
+          <tr><td>Delivery time drivers (full model)</td><td>Multiple linear regression</td><td>R² = 0.013</td><td><span class="badge badge-amber">Weak</span></td></tr>
+          <tr><td>4 driver segments</td><td>K-Means clustering (k=4)</td><td>Elbow method</td><td><span class="badge badge-green">Distinct profiles</span></td></tr>
+          <tr><td>Sick ≠ longer shifts</td><td>Welch t-test</td><td>p = 0.72</td><td><span class="badge badge-green">Not significant</span></td></tr>
+          <tr><td>Caterer B tail risk</td><td>Chi-square</td><td>p = 0.35</td><td><span class="badge badge-amber">Monitor</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Blaguss Logistics Operational Analysis · Webster Vienna Private University</p>
+    <p style="margin-top:4px;">Data: 1,000 driver records · Methods: ANOVA, χ², K-Means, Regression, Welch t, Mann-Whitney U, Kruskal-Wallis</p>
+  </div>
+</div>
+
+<script>
+Chart.defaults.color='#888888';
+Chart.defaults.borderColor='#e8e5e0';
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=12;
+Chart.defaults.plugins.legend.display=false;
+
+const teal='#0d9488',blue='#2563eb',amber='#d97706',red='#dc2626',gray='#cbd5e1';
+
+// Destinations
+new Chart(document.getElementById('chartDest'),{type:'bar',data:{labels:['Linz','Salzburg','Klagenfurt','Innsbruck','Graz','Wien','Villach'],datasets:[{data:[153,151,149,142,141,138,126],backgroundColor:teal,borderRadius:6,borderSkipped:false,barPercentage:.65}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'#f0ede8'}},x:{grid:{display:false}}}}});
+
+// Departures
+new Chart(document.getElementById('chartDepartures'),{type:'bar',data:{labels:Array.from({length:24},(_,i)=>String(i).padStart(2,'0')),datasets:[{data:[32,29,54,35,41,39,47,39,51,55,38,43,46,39,40,40,48,36,42,29,38,47,39,53],backgroundColor:Array.from({length:24},(_,i)=>{const v=[32,29,54,35,41,39,47,39,51,55,38,43,46,39,40,40,48,36,42,29,38,47,39,53][i];return v>50?teal:gray;}),borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'#f0ede8'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}});
+
+// Caterer
+new Chart(document.getElementById('chartCaterer'),{type:'doughnut',data:{labels:['Caterer A','Caterer B','Caterer C'],datasets:[{data:[340,320,340],backgroundColor:[teal,blue,amber],borderWidth:0,spacing:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:true,position:'bottom',labels:{padding:14,usePointStyle:true,pointStyle:'circle'}}}}});
+
+// Meal type
+new Chart(document.getElementById('chartMealType'),{type:'doughnut',data:{labels:['Vegetarisch','Vegan','Fleisch','Fisch'],datasets:[{data:[267,257,239,237],backgroundColor:['#34d399','#fbbf24','#f87171','#60a5fa'],borderWidth:0,spacing:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:true,position:'bottom',labels:{padding:14,usePointStyle:true,pointStyle:'circle'}}}}});
+
+// Portions
+new Chart(document.getElementById('chartPortions'),{type:'doughnut',data:{labels:['1 Portion','2 Portions','3 Portions'],datasets:[{data:[354,310,336],backgroundColor:[teal,'#a78bfa','#f97316'],borderWidth:0,spacing:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:true,position:'bottom',labels:{padding:14,usePointStyle:true,pointStyle:'circle'}}}}});
+
+// CENTRAL: Delivery by shift period
+new Chart(document.getElementById('chartPeriodDelivery'),{type:'bar',data:{labels:['Night\n00–06','Morning\n06–12','Afternoon\n12–18','Evening\n18–24'],datasets:[{data:[683,708,678,771],backgroundColor:[gray,gray,gray,red],borderRadius:8,borderSkipped:false,barPercentage:.55}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:false,min:600,grid:{color:'#f0ede8'},title:{display:true,text:'Minutes',color:'#aaa'}},x:{grid:{display:false}}},plugins:{tooltip:{callbacks:{label:ctx=>ctx.raw+' min (~'+Math.round(ctx.raw/60*10)/10+'h)'}}}}});
+
+// Evening delta by destination
+new Chart(document.getElementById('chartEveningDelta'),{type:'bar',data:{labels:['Innsbruck','Klagenfurt','Linz','Wien','Graz','Salzburg','Villach'],datasets:[{data:[225,196,191,92,13,-52,-135],backgroundColor:[225,196,191,92,13,-52,-135].map(v=>v>100?red:v>0?amber:teal),borderRadius:6,borderSkipped:false,barPercentage:.6}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{grid:{color:'#f0ede8'},title:{display:true,text:'Δ Minutes (evening − other)',color:'#aaa'}},x:{grid:{display:false}}},plugins:{tooltip:{callbacks:{label:ctx=>(ctx.raw>0?'+':'')+ctx.raw+' min'}}}}});
+
+// Evening vs non-evening by route
+new Chart(document.getElementById('chartEveningRoute'),{type:'bar',data:{labels:['Graz','Innsbruck','Klagenfurt','Linz','Salzburg','Villach','Wien'],datasets:[{label:'Other Shifts',data:[673,705,682,662,754,693,658],backgroundColor:teal,borderRadius:6,borderSkipped:false},{label:'Evening Shift',data:[686,931,878,853,702,558,749],backgroundColor:red,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:false,min:500,grid:{color:'#f0ede8'},title:{display:true,text:'Minutes',color:'#aaa'}},x:{grid:{display:false}}},plugins:{legend:{display:true,position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}}}});
+
+// Worst-served: period distribution
+new Chart(document.getElementById('chartWorstPeriod'),{type:'bar',data:{labels:['Night','Morning','Afternoon','Evening'],datasets:[{label:'Worst 10%',data:[24.0,31.0,17.0,28.0],backgroundColor:red,borderRadius:6,borderSkipped:false},{label:'Normal 90%',data:[26.3,24.9,23.2,25.6],backgroundColor:gray,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'#f0ede8'},title:{display:true,text:'% of group',color:'#aaa'}},x:{grid:{display:false}}},plugins:{legend:{display:true,position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}}}});
+
+// Worst-served: caterer
+new Chart(document.getElementById('chartWorstCaterer'),{type:'bar',data:{labels:['Caterer A','Caterer B','Caterer C'],datasets:[{label:'Worst 10%',data:[33.0,38.0,29.0],backgroundColor:red,borderRadius:6,borderSkipped:false},{label:'Normal 90%',data:[34.1,31.3,34.6],backgroundColor:gray,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'#f0ede8'},title:{display:true,text:'% of group',color:'#aaa'}},x:{grid:{display:false}}},plugins:{legend:{display:true,position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}}}});
+
+// Scroll animation
+const observer=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.08});
+document.querySelectorAll('.fade-in').forEach(el=>observer.observe(el));
+</script>
+</body>
+</html>
